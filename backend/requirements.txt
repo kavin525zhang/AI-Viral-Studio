@@ -1,0 +1,6 @@
+fastapi>=0.115,<1
+uvicorn
+python-multipart
+python-dotenv
+httpx
+pydantic>=2,<3

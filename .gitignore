@@ -1,0 +1,11 @@
+/backend/.env
+/backend/.venv/
+/backend/storage/
+__pycache__/
+*.py[cod]
+/frontend/.env.local
+/frontend/node_modules/
+/frontend/.next/
+*.tsbuildinfo
+
+.DS_Store

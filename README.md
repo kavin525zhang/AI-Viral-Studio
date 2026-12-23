@@ -1,38 +1,40 @@
 # Viral Studio · 爆款复刻工作台
 
-基于 Next.js、FastAPI、FFmpeg 和 DashScope 的本地视频创作工作台。项目、报告、分镜、生成任务和成片保存在 `backend/storage/`。
+本地单用户工作台，使用 Next.js、Ant Design、FastAPI 和 FFmpeg。需 Node.js 22+、Python 3.11+ 及 PATH 中的 ffmpeg、ffprobe，要求支持 libx264。
 
-## 本地启动
+## 启动
 
-需要 Python 3.11+、Node.js 20+ 和支持 H.264 编码的 FFmpeg。
+在项目根目录打开两个终端。后端启动命令如下。
 
-```bash
+```sh
 cd backend
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 test -e .env || cp .env.example .env
-uvicorn app.main:app --reload --port 8000
+uvicorn app.main:app --port 8000
 ```
 
-在 `backend/.env` 设置 `DASHSCOPE_API_KEY` 后重启后端。默认接口为中国内地。其他地域请配置对应的 `DASHSCOPE_BASE_URL`。如果万相使用独立业务空间地址，在 `DASHSCOPE_GENERATION_URL` 设置以 `/api/v1` 结尾的地址。
+前端启动命令如下。
 
-在另一终端启动前端。
-
-```bash
+```sh
 cd frontend
 npm ci
 npm run dev
 ```
 
-打开 [本地工作台](http://localhost:3000) 或 [API 文档](http://localhost:8000/docs)。当前本地流程使用文件存储，启动无需 Docker。
+打开 [工作台](http://localhost:3000) 或 [接口文档](http://127.0.0.1:8000/docs)。在 backend 下执行 python3 -m unittest -v 可测试本地媒体流程。
 
-## 生产流程
+## 使用
 
-1. **导入参考**。上传本地视频。后端提取媒体信息、音频和镜头时间轴，按需生成镜头关键帧。
-2. **爆款分析**。Qwen 分析视频钩子、叙事、剪辑节奏和音画。报告可导出，失败后可直接重试。超出 DashScope 内嵌视频大小限制且不超过 6 分钟的素材，会尝试生成保留时间轴的分析副本。
-3. **智能复刻**。选择结构复刻、创意改编或元素替换，填写简报并可附人物、商品和场景图片。报告映射到逐镜分镜，包含画面、运镜、台词字幕、声音设计、首帧提示词和视频提示词。
-4. **素材生产**。逐镜提交 Wan2.6 文生视频任务，工作台查询状态并保存生成结果。也可以导入外部生成的镜头。万相按提交任务计费。重新打开项目可继续查询未完成的任务。
-5. **剪辑交付**。按分镜时长和顺序自动合成，支持 9:16、16:9、1:1。可混入旁白和背景音乐，输出带可切换字幕轨的 MP4。原片、分镜和已导出成片可在项目里重新打开。
+1. 上传 0.5 至 120 秒、500 MB 以内的参考视频，可添加最多 6 张图片，填写要求或通过对话追加。选择画幅和生成模式。
+2. FFmpeg 每秒采样 6 帧检测画面变化，拆分长镜头，最多 24 段，每段取中间帧。云端额外分析关键帧的构图与叙事，不做语音转写。
+3. 确认报告，生成并编辑分镜。可在分镜阶段发送「第1镜字幕改为新品上市」。本地仅支持这一类指令和手动字幕，画面与运镜描述仅供记录。云端支持自然语言修改分镜。修改后点击保存分镜或确认继续。
+4. 对比新旧关键帧，确认后按顺序生成视频。本地无图时按原片剪辑，有图时按上传顺序循环使用静帧。云端每镜使用原关键帧和按顺序分配的一张素材重绘，再生成 5 秒视频，裁短或定格补齐。画面按所选比例居中裁切。
+5. 逐镜预览，选择是否保留参考原声，导出含可选字幕轨的 H.264 MP4。浏览器未显示字幕时请下载后使用支持 mov_text 的播放器。
 
-当前版本面向本地人机协作。手动选取的镜头、旁白和音乐在合成时一起上传，尚未合成为成片的本地选择不跨页面刷新保留。参考图片供 Qwen 编写分镜，Wan 使用文生视频提示词。首帧图生成、图生视频、自动配音、独立人声分离、逐字 ASR 与云端任务队列可在此基础上扩展。
+## 云端和存储
+
+在 backend/.env 中配置 DASHSCOPE_API_KEY，按地域配置兼容接口与生成接口，重启后端并刷新页面。选择云端后，分析、对话及生成会向阿里云百炼发送相关内容并可能计费。请只上传有使用权的素材。使用 [Qwen 视觉模型](https://help.aliyun.com/zh/model-studio/qwen-vl-compatible-with-openai)、[图像编辑](https://help.aliyun.com/en/model-studio/qwen-image-edit-api) 和 [Wan 图生视频](https://help.aliyun.com/en/model-studio/legacy-image-to-video-api-reference/)。实际可用性依账号权限、地域和配额而定。
+
+项目保存在 backend/storage/，通过项目库重新打开。后台任务在单进程内运行，中断后可手动重试，已记录的 Wan 任务会继续查询。返回上一步重新生成可能重新计费。当前没有登录鉴权或租户隔离，仅适合在本机使用，请勿暴露到公网。
